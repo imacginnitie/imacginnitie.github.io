@@ -1,0 +1,28 @@
+---
+source: listenbrainz
+profile: https://listenbrainz.org/user/isabel-mp3/
+updated: '2026-12-02'
+window: week
+album: I Love My Computer, All My Friends Are Inside It
+artist: Ninajirachi
+top_albums:
+- album: I Love My Computer, All My Friends Are Inside It
+  artist: Ninajirachi
+  plays: 118
+- album: you seem pretty sad for a girl so in love
+  artist: Olivia Rodrigo
+  plays: 37
+- album: Popstar
+  artist: Tinashe
+  plays: 28
+recent_tracks:
+- track: Super Shy
+  artist: NewJeans
+- track: BRITTANY MURPHY.
+  artist: Slayyyter
+- track: CRANK
+  artist: Slayyyter
+- track: ready or noT
+  artist: brakence
+- track: crystallized
+  artist: brakence

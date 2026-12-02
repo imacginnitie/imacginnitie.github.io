@@ -50,6 +50,12 @@
       color: var(--global-text-color-light);
     }
 
+    // Second section label (e.g. "Recently played:" after "Also this week:").
+    em:not(:first-child) {
+      display: block;
+      margin-top: 0.5em;
+    }
+
     .reading-tooltip-line {
       display: block;
       white-space: nowrap;

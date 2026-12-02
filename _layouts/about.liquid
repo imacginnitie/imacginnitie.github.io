@@ -125,7 +125,7 @@ layout: default
 
     <!-- Currently Reading and Listening - inline with last paragraph -->
     <!--
-      Goodreads + Last.fm "now reading / listening" feature borrowed without
+      Goodreads + Last.fm (now ListenBrainz) "now reading / listening" feature borrowed without
       asking from Andy's site: https://github.com/andyjliu/andyjliu.github.io lol
     -->
 
@@ -135,18 +135,18 @@ layout: default
       or "listening to Y"), and is skipped only when both are missing.
     {% endcomment %}
     {% assign reading_data = site.data.goodreads_reading %}
-    {% assign lastfm_data = site.data.lastfm %}
+    {% assign listening_data = site.data.listening %}
     {% assign reading_book = null %}
     {% if reading_data.current_book and reading_data.current_book.title %}
       {% assign reading_book = reading_data.current_book %}
     {% elsif reading_data.last_read_book and reading_data.last_read_book.title %}
       {% assign reading_book = reading_data.last_read_book %}
     {% endif %}
-    {% assign has_lastfm = false %}
-    {% if lastfm_data and lastfm_data.artist %}
-      {% assign has_lastfm = true %}
+    {% assign has_listening = false %}
+    {% if listening_data and listening_data.album %}
+      {% assign has_listening = true %}
     {% endif %}
-    {% if reading_book or has_lastfm %}
+    {% if reading_book or has_listening %}
       <script>
         (function () {
           function escapeHtml(s) {
@@ -157,31 +157,8 @@ layout: default
               .replace(/"/g, '&quot;');
           }
 
-          function dedupePreservingOrder(items) {
-            if (!items || !items.length) return [];
-            const seen = new Set();
-            const out = [];
-            for (let i = 0; i < items.length; i++) {
-              if (seen.has(items[i])) continue;
-              seen.add(items[i]);
-              out.push(items[i]);
-            }
-            return out;
-          }
-
           var readingTooltipTemplate =
             '<div class="tooltip reading-tooltip" role="tooltip"><div class="arrow"></div><div class="tooltip-inner"></div></div>';
-
-          function previousTooltipHtml(lines, label) {
-            if (!lines || !lines.length) return null;
-            var rows = lines
-              .map(escapeHtml)
-              .map(function (line) {
-                return '<span class="reading-tooltip-line">' + line + '</span>';
-              })
-              .join('');
-            return '<em>' + escapeHtml(label || 'Previously:') + '</em>' + rows;
-          }
 
           var MAX_TITLE_LEN = 40;
 
@@ -240,6 +217,36 @@ layout: default
             return '<em>' + escapeHtml(label || 'Previously:') + '</em>' + rows;
           }
 
+          // One "Name — Artist" row, styled like the book list.
+          function musicRowHtml(name, artist) {
+            var html = escapeHtml(shortenTitle(name, MAX_TITLE_LEN));
+            if (artist) {
+              html += ' <span class="reading-tooltip-author">— ' + escapeHtml(artist) + '</span>';
+            }
+            return '<span class="reading-tooltip-line">' + html + '</span>';
+          }
+
+          // Hover for the album: the runner-up albums, then a few recent plays.
+          function listeningTooltipHtml(albums, albumsLabel, tracks) {
+            var parts = [];
+            var albumRows = (albums || [])
+              .map(function (a) {
+                return musicRowHtml(a.album, a.artist);
+              })
+              .join('');
+            if (albumRows) parts.push('<em>' + escapeHtml(albumsLabel) + '</em>' + albumRows);
+            var trackRows = (tracks || [])
+              .filter(function (t) {
+                return t && t.track;
+              })
+              .map(function (t) {
+                return musicRowHtml(t.track, t.artist);
+              })
+              .join('');
+            if (trackRows) parts.push('<em>Recently played:</em>' + trackRows);
+            return parts.length ? parts.join('') : null;
+          }
+
           document.addEventListener('DOMContentLoaded', function () {
             if (typeof jQuery === 'undefined') return;
             var $ = jQuery;
@@ -252,12 +259,16 @@ layout: default
 
             const book = {{ reading_book | jsonify }};
             const previousBooksRaw = {{ reading_data.previous_books | jsonify }} || [];
-            {% if has_lastfm %}
-            const topArtists = {{ lastfm_data.top_artists | jsonify }} || [];
-            const artistName = topArtists[0] || {{ lastfm_data.artist | jsonify }};
+            {% if has_listening %}
+            const topAlbums = {{ listening_data.top_albums | jsonify }} || [];
+            const album = { album: {{ listening_data.album | jsonify }}, artist: {{ listening_data.artist | jsonify }} };
+            const recentTracks = {{ listening_data.recent_tracks | jsonify }} || [];
+            const listeningWindow = {{ listening_data.window | jsonify }};
             {% else %}
-            const topArtists = [];
-            const artistName = null;
+            const topAlbums = [];
+            const album = null;
+            const recentTracks = [];
+            const listeningWindow = null;
             {% endif %}
 
             let $bookPhrase = null;
@@ -285,37 +296,47 @@ layout: default
               }
             }
 
-            let $artist = null;
-            if (artistName) {
-              const artistLines = dedupePreservingOrder(topArtists).filter(function (a) {
-                return a && a !== artistName;
-              });
-              const artistTip = previousTooltipHtml(artistLines, 'Also:');
-              $artist = $('<span tabindex="0">').text(artistName);
-              if (artistTip) {
-                $artist.addClass('reading-hover');
-                $artist.tooltip({
+            let $albumPhrase = null;
+            if (album && album.album) {
+              const otherAlbums = topAlbums
+                .filter(function (a) {
+                  return a && a.album && !(a.album === album.album && a.artist === album.artist);
+                })
+                .slice(0, 2);
+              const albumTip = listeningTooltipHtml(
+                otherAlbums,
+                listeningWindow === 'week' ? 'Also this week:' : 'Also:',
+                recentTracks.slice(0, 3)
+              );
+              $albumPhrase = $('<span tabindex="0">');
+              $albumPhrase.append(document.createTextNode(album.album));
+              if (album.artist) {
+                $albumPhrase.append(document.createTextNode(' by ' + album.artist));
+              }
+              if (albumTip) {
+                $albumPhrase.addClass('reading-hover');
+                $albumPhrase.tooltip({
                   html: true,
-                  title: artistTip,
+                  title: albumTip,
                   template: readingTooltipTemplate,
                   container: 'body',
                 });
               }
             }
 
-            if (!$bookPhrase && !$artist) return;
+            if (!$bookPhrase && !$albumPhrase) return;
 
             const $p = $(lastParagraph);
             if ($bookPhrase) {
               $p.append(document.createTextNode(' I am currently reading '));
               $p.append($bookPhrase);
-              if ($artist) {
+              if ($albumPhrase) {
                 $p.append(document.createTextNode(' and listening to '));
-                $p.append($artist);
+                $p.append($albumPhrase);
               }
             } else {
               $p.append(document.createTextNode(' I am currently listening to '));
-              $p.append($artist);
+              $p.append($albumPhrase);
             }
             $p.append(document.createTextNode('.'));
           });

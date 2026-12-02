@@ -61,11 +61,11 @@ on:
       - "!FAQ.md"
       - "!INSTALL.md"
       - "!README.md"
-  # Runs after the Last.fm / Goodreads updaters commit new data. A push made by a
+  # Runs after the ListenBrainz / Goodreads updaters commit new data. A push made by a
   # workflow's built-in GITHUB_TOKEN does NOT trigger the `on: push` above, so we
   # trigger the deploy off the update workflows completing instead.
   workflow_run:
-    workflows: ["Update Last.fm Top Artist", "Update Goodreads Reading"]
+    workflows: ["Update Listening", "Update Goodreads Reading"]
     types: [completed]
   workflow_dispatch:
 
@@ -105,7 +105,7 @@ jobs:
         # jekyll-imagemagick writes responsive .webp variants into _site/ and
         # regenerates any that are missing or older than their source. The runner
         # starts with an empty _site/, so without this cache every build (including
-        # data-only pushes from the Last.fm/Goodreads updaters) reconverts every
+        # data-only pushes from the ListenBrainz/Goodreads updaters) reconverts every
         # image. Keyed on the source images, so it only misses when images change.
         uses: actions/cache@v4
         with:

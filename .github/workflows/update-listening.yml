@@ -1,4 +1,4 @@
-name: Update Last.fm Top Artist
+name: Update Listening
 
 on:
   schedule:
@@ -10,13 +10,13 @@ permissions:
   contents: write
 
 jobs:
-  update-lastfm:
+  update-listening:
     # Skip if this workflow was triggered by a push event from its own commit
     # (This is a safety measure in case push triggers are added later)
     if: |
       github.event_name != 'push' || (
         github.event.head_commit.author.name != 'github-actions[bot]' &&
-        !startsWith(github.event.head_commit.message, 'Update Last.fm top artist')
+        !startsWith(github.event.head_commit.message, 'Update listening data')
       )
     runs-on: ubuntu-latest
     steps:
@@ -28,24 +28,21 @@ jobs:
         with:
           ruby-version: "3.3"
 
-      - name: Install dependencies
-        run: gem install httparty
-
-      - name: Fetch Last.fm top artist
+      - name: Fetch ListenBrainz listens
         env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_USER: isabel-mp3
-        run: ruby .github/scripts/update-lastfm.rb
+          # Public account name; no API key needed.
+          LISTENBRAINZ_USER: isabel-mp3
+        run: ruby .github/scripts/update-listening.rb
 
       - name: Commit and push if changed
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add _data/lastfm.yml
+          git add _data/listening.yml
           if ! git diff --cached --quiet; then
-            git commit -m "Update Last.fm top artist"
+            git commit -m "Update listening data"
             git push
-            echo "✅ Last.fm data updated and committed"
+            echo "✅ Listening data updated and committed"
           else
             echo "ℹ️ No changes to commit - data unchanged"
           fi
