@@ -27,7 +27,6 @@ DATA_FILE = File.join(DATA_DIR, 'listening.yml')
 API = 'https://api.listenbrainz.org/1'
 WINDOW_DAYS = 7
 TOP_LIMIT = 3
-RECENT_LIMIT = 5
 PAGE_SIZE = 1000 # API maximum
 MAX_PAGES = 10 # 10k listens/week is far more than enough
 FALLBACK_LISTENS = 50
@@ -90,11 +89,6 @@ end
 
 def album_name(listen)
   (listen['track_metadata'] || {})['release_name'].to_s.strip
-end
-
-def track_name(listen)
-  meta = listen['track_metadata'] || {}
-  (meta.dig('mbid_mapping', 'recording_name') || meta['track_name']).to_s.strip
 end
 
 def fetch_listens(since_ts)
@@ -166,10 +160,6 @@ top = albums.values
             .first(TOP_LIMIT)
             .map { |a| a.reject { |k, _| k == 'last_seen' } }
 
-recent = all.first(RECENT_LIMIT).map do |l|
-  { 'track' => track_name(l), 'artist' => primary_artist(l) }
-end
-
 if top.empty?
   puts 'Listens had no album names. Exiting without changes.'
   exit 0
@@ -182,8 +172,7 @@ out = {
   'window' => window,
   'album' => top.first['album'],
   'artist' => top.first['artist'],
-  'top_albums' => top,
-  'recent_tracks' => recent
+  'top_albums' => top
 }
 
 FileUtils.mkdir_p(DATA_DIR)
