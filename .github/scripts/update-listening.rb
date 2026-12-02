@@ -31,7 +31,8 @@ RECENT_LIMIT = 5
 PAGE_SIZE = 1000 # API maximum
 MAX_PAGES = 10 # 10k listens/week is far more than enough
 FALLBACK_LISTENS = 50
-HEADERS = { 'User-Agent' => 'personal-site-listening-updater/1.0' }.freeze
+# ListenBrainz requires an app name, version and contact in the User-Agent.
+HEADERS = { 'User-Agent' => 'isabel-fyi-listening-updater/1.0 ( https://isabel.fyi )' }.freeze
 
 class NotFound < StandardError; end
 
@@ -45,8 +46,15 @@ def get_json(path, params = {})
       http.request(Net::HTTP::Get.new(uri, HEADERS))
     end
     raise NotFound if res.code == '404'
-    # 429 = rate limited, 5xx = ListenBrainz having a bad day: retry a few times.
-    raise "HTTP #{res.code}" if res.code == '429' || res.code.start_with?('5')
+    # 429 = rate limited: wait as long as ListenBrainz says (X-RateLimit-Reset-In).
+    if res.code == '429'
+      wait = res['X-RateLimit-Reset-In'].to_i + 1
+      warn "  rate limited, waiting #{wait}s"
+      sleep(wait)
+      raise 'HTTP 429'
+    end
+    # 5xx = ListenBrainz having a bad day: back off and retry a few times.
+    raise "HTTP #{res.code}" if res.code.start_with?('5')
     raise "HTTP #{res.code}: #{res.body.to_s[0, 200]}" unless res.code == '200'
 
     JSON.parse(res.body)
@@ -100,6 +108,7 @@ def fetch_listens(since_ts)
     break if batch.empty?
 
     listens.concat(batch)
+    sleep(1) # ListenBrainz asks clients to stay under one request per second
     oldest = batch.map { |l| l['listened_at'].to_i }.min
     break if oldest < since_ts || batch.size < PAGE_SIZE
 
