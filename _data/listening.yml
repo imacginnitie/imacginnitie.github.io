@@ -1,17 +1,17 @@
 ---
 source: listenbrainz
 profile: https://listenbrainz.org/user/isabel-mp3/
-updated: '2026-12-05'
+updated: '2026-12-06'
 window: week
-album: I Love My Computer, All My Friends Are Inside It
-artist: Ninajirachi
+album: NATURE IS HEALING
+artist: horsegiirL
 top_albums:
-- album: I Love My Computer, All My Friends Are Inside It
-  artist: Ninajirachi
-  plays: 49
 - album: NATURE IS HEALING
   artist: horsegiirL
-  plays: 46
+  plays: 52
+- album: I Love My Computer, All My Friends Are Inside It
+  artist: Ninajirachi
+  plays: 47
 - album: WOR$T GIRL IN AMERICA
   artist: Slayyyter
-  plays: 31
+  plays: 35
