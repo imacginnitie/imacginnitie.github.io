@@ -693,9 +693,6 @@ profile_photos:
   - file: western_states.jpg
     rarity: secret
     caption: "Western States 100 mile ultra, 2007 (I was not running)"
-  - file: iceland.jpeg
-    rarity: secret
-    caption: "Iceland, 2023 (with Andy!)"
   - file: acadia.jpg
     rarity: common
     caption: "Acadia, 2026"

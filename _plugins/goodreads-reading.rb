@@ -1,6 +1,3 @@
-# Goodreads "currently reading" feature, gratefully adapted from Andy Liu's site:
-# https://github.com/andyjliu/andyjliu.github.io  (thank u Andy)
-
 require 'jekyll'
 require 'json'
 
