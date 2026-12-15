@@ -12,6 +12,8 @@
 # Behaviour:
 #   - account not found  -> exit 0, data file untouched (not set up yet)
 #   - API/network error   -> exit 1, data file untouched (run shows as failed)
+#   - bot-check page       -> retry for ~5 min, then exit 0 with a warning,
+#                             data file untouched (see Challenged below)
 #   - no listens this week -> fall back to the most recent listens, so the
 #                             site keeps showing something sensible
 
@@ -39,12 +41,20 @@ TOKEN = ENV['LISTENBRAINZ_TOKEN'].to_s.strip
 HEADERS['Authorization'] = "Token #{TOKEN}" unless TOKEN.empty?
 HEADERS.freeze
 
+# Seconds to wait before each retry when ListenBrainz answers with its
+# "Verifying your browser" page instead of JSON. Since Dec 2026 it does this
+# to some API requests, in bursts that can outlast short retries, regardless of
+# User-Agent or token. ~5 minutes in all.
+CHALLENGE_WAITS = [15, 30, 60, 90, 120].freeze
+
 class NotFound < StandardError; end
+class Challenged < StandardError; end
 
 def get_json(path, params = {})
   uri = URI("#{API}#{path}")
   uri.query = URI.encode_www_form(params) unless params.empty?
   attempts = 0
+  challenges = 0
   begin
     attempts += 1
     res = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 15, read_timeout: 30) do |http|
@@ -61,10 +71,20 @@ def get_json(path, params = {})
     # 5xx = ListenBrainz having a bad day: back off and retry a few times.
     raise "HTTP #{res.code}" if res.code.start_with?('5')
     raise "HTTP #{res.code}: #{res.body.to_s[0, 200]}" unless res.code == '200'
+    # The bot check comes back as HTTP 200 with an HTML page.
+    raise Challenged, 'got the browser-verification page instead of JSON' unless res['Content-Type'].to_s.include?('json')
 
     JSON.parse(res.body)
   rescue NotFound
     raise
+  rescue Challenged => e
+    raise if challenges >= CHALLENGE_WAITS.size
+
+    wait = CHALLENGE_WAITS[challenges]
+    challenges += 1
+    warn "  #{e.message} for #{uri.path}; waiting #{wait}s"
+    sleep(wait)
+    retry
   rescue StandardError => e
     raise if attempts >= 4
 
@@ -129,6 +149,10 @@ begin
   all = fetch_listens(since_ts)
 rescue NotFound
   puts "ListenBrainz user '#{USER}' not found. Exiting without changes."
+  exit 0
+rescue Challenged
+  # Not our bug and nothing we can fix; keep the old data and stay green.
+  puts '::warning::ListenBrainz kept serving its browser-verification page. Keeping existing data; will try again next run.'
   exit 0
 rescue StandardError => e
   warn "ListenBrainz request failed: #{e.message}. Keeping existing data."
