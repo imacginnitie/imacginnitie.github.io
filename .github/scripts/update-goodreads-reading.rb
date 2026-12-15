@@ -1,9 +1,9 @@
 #!/usr/bin/env ruby
 
-# Goodreads removed its public RSS feeds (review/list_rss) in late Oct 2026, so
-# we now read two public, no-login pages instead:
-#   - the profile page, for the "currently reading" box
-#   - the custom shelf widget, for the read shelf (newest first, with ratings)
+# Goodreads removed its public RSS feeds (review/list_rss) in late Oct 2026, and
+# since Dec 2026 its profile pages can answer with a bot challenge (HTTP 202). So
+# both shelves are read from the custom shelf widget, which Goodreads provides
+# for embedding on other sites.
 #
 # The two are fetched independently. If one fails, its part of the cached data
 # is kept as-is and the other part is still updated; the script then exits
@@ -61,33 +61,17 @@ def get(url)
   response.body.to_s
 end
 
-# First book in the profile's "Currently Reading" box, or nil if the shelf is
-# genuinely empty. Raises if the page doesn't look like we expect, so a layout
-# change isn't mistaken for "not reading anything".
-def fetch_current_book
-  doc = Nokogiri::HTML(get("https://www.goodreads.com/user/show/#{USER_ID}"))
-
-  shelf_link = doc.css('a.userShowPageShelfListItem').find { |a| a['href'].to_s.include?('shelf=currently-reading') }
-  raise 'currently-reading shelf link not found on profile page' unless shelf_link
-
-  count = shelf_link.text[/\((\d+)\)/, 1]
-  raise 'currently-reading shelf count not found on profile page' unless count
-  return nil if count.to_i.zero?
-
-  entry = doc.css('#currentlyReadingReviews .Updates').first
-  title_link = entry&.at_css('a.bookTitle')
-  raise "shelf has #{count} book(s) but none could be parsed from the profile page" unless title_link
-
-  book_id = title_link['href'].to_s[%r{/book/show/(\d+)}, 1]
-  author = entry.at_css('a.authorName')&.text
-  book_hash(title_link.text, author, book_id) or raise 'currently-reading book has no title'
-end
-
-# Most recently read books (newest first) with your star rating (0 if unrated).
-def fetch_read_books(limit)
-  url = "https://www.goodreads.com/review/custom_widget/#{USER_ID}.read" \
-        "?shelf=read&sort=date_read&order=d&num_books=#{limit}" \
-        '&show_cover=1&show_title=1&show_author=1&show_rating=1&show_review=0&widget_id=site'
+# Books on a shelf, from the custom widget. Empty if the shelf is empty; raises
+# if the response doesn't look like we expect, so a layout change isn't mistaken
+# for an empty shelf.
+def fetch_shelf(shelf, sort, limit)
+  # Goodreads caches the widget per user and widget_id, ignoring every other
+  # parameter, so each shelf needs its own widget_id. Sharing one returns
+  # whichever shelf was requested first.
+  widget_id = "isabel_fyi_#{shelf.tr('-', '_')}"
+  url = "https://www.goodreads.com/review/custom_widget/#{USER_ID}.#{shelf}" \
+        "?shelf=#{shelf}&sort=#{sort}&order=d&num_books=#{limit}" \
+        "&show_cover=1&show_title=1&show_author=1&show_rating=1&show_review=0&widget_id=#{widget_id}"
   js = get(url)
 
   # The response is JS that assigns the widget HTML to a single-quoted string.
@@ -97,20 +81,37 @@ def fetch_read_books(limit)
   html = raw.gsub('\\"', '"').gsub('\\/', '/').gsub("\\'", "'").gsub('\\n', "\n")
   doc = Nokogiri::HTML(html)
 
-  books = doc.css('.gr_custom_each_container_site').map do |entry|
-    title_link = entry.at_css('.gr_custom_title_site a')
+  # The header links to the shelf the widget is really showing.
+  shown = doc.at_css("h2.gr_custom_header_#{widget_id} a")&.[]('href').to_s[/[?&]shelf=([^&]+)/, 1]
+  raise "asked the widget for #{shelf} but got #{shown || 'no shelf header'}" unless shown == shelf
+
+  books = doc.css(".gr_custom_each_container_#{widget_id}").map do |entry|
+    title_link = entry.at_css(".gr_custom_title_#{widget_id} a")
     next unless title_link
 
     # The widget links to the review, but the cover image path ends in the book ID.
-    cover = entry.at_css('.gr_custom_book_container_site img')&.[]('src').to_s
+    cover = entry.at_css(".gr_custom_book_container_#{widget_id} img")&.[]('src').to_s
     book_id = cover[%r{/(\d+)\.[^/]*\.jpg}, 1]
-    author = entry.at_css('.gr_custom_author_site a')&.text
-    rating_title = entry.at_css('.gr_custom_rating_site .staticStars')&.[]('title').to_s.strip
+    author = entry.at_css(".gr_custom_author_#{widget_id} a")&.text
+    rating_title = entry.at_css(".gr_custom_rating_#{widget_id} .staticStars")&.[]('title').to_s.strip
 
     book = book_hash(title_link.text, author, book_id, title_link['href'].to_s.sub(/\?.*/, ''))
     book && book.merge('rating' => RATING_TITLES.fetch(rating_title, 0))
   end.compact.first(limit)
 
+  raise "no books parsed from the #{shelf} widget" if books.empty? && html.include?('/review/show/')
+
+  books
+end
+
+# Most recently updated currently-reading book, or nil if the shelf is empty.
+def fetch_current_book
+  fetch_shelf('currently-reading', 'date_updated', 1).first&.reject { |key, _| key == 'rating' }
+end
+
+# Most recently read books (newest first) with your star rating (0 if unrated).
+def fetch_read_books(limit)
+  books = fetch_shelf('read', 'date_read', limit)
   # The read shelf is never empty, so no books means the widget changed.
   raise 'no books parsed from the read-shelf widget' if books.empty?
 
