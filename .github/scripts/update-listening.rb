@@ -31,7 +31,13 @@ PAGE_SIZE = 1000 # API maximum
 MAX_PAGES = 10 # 10k listens/week is far more than enough
 FALLBACK_LISTENS = 50
 # ListenBrainz requires an app name, version and contact in the User-Agent.
-HEADERS = { 'User-Agent' => 'isabel-fyi-listening-updater/1.0 ( https://isabel.fyi )' }.freeze
+HEADERS = { 'User-Agent' => 'isabel-fyi-listening-updater/1.0 ( https://isabel.fyi )' }
+# Optional user token (repo secret LISTENBRAINZ_TOKEN). Reading listens needs
+# no auth, but since Dec 2026 anonymous API calls sometimes get a "Verifying
+# your browser" challenge page instead of JSON; authenticated calls may not.
+TOKEN = ENV['LISTENBRAINZ_TOKEN'].to_s.strip
+HEADERS['Authorization'] = "Token #{TOKEN}" unless TOKEN.empty?
+HEADERS.freeze
 
 class NotFound < StandardError; end
 

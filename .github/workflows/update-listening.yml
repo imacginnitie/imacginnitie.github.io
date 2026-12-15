@@ -32,6 +32,8 @@ jobs:
         env:
           # Public account name; no API key needed.
           LISTENBRAINZ_USER: isabel-mp3
+          # Optional; see the comment by HEADERS in the script.
+          LISTENBRAINZ_TOKEN: ${{ secrets.LISTENBRAINZ_TOKEN }}
         run: ruby .github/scripts/update-listening.rb
 
       - name: Commit and push if changed
