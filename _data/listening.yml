@@ -1,17 +1,17 @@
 ---
 source: listenbrainz
 profile: https://listenbrainz.org/user/isabel-mp3/
-updated: '2026-12-16'
+updated: '2026-12-17'
 window: week
 album: you seem pretty sad for a girl so in love
 artist: Olivia Rodrigo
 top_albums:
 - album: you seem pretty sad for a girl so in love
   artist: Olivia Rodrigo
-  plays: 151
+  plays: 129
 - album: Popstar
   artist: Tinashe
-  plays: 61
-- album: hypochondriac
-  artist: brakence
-  plays: 48
+  plays: 64
+- album: I Love My Computer, All My Friends Are Inside It
+  artist: Ninajirachi
+  plays: 40
