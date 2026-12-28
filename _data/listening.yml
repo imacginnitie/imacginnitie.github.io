@@ -1,17 +1,17 @@
 ---
 source: listenbrainz
 profile: https://listenbrainz.org/user/isabel-mp3/
-updated: '2026-12-27'
+updated: '2026-12-28'
 window: week
-album: Popstar
-artist: Tinashe
+album: I Love My Computer
+artist: Ninajirachi
 top_albums:
-- album: Popstar
-  artist: Tinashe
-  plays: 38
-- album: you seem pretty sad for a girl so in love
-  artist: Olivia Rodrigo
-  plays: 26
 - album: I Love My Computer
   artist: Ninajirachi
-  plays: 26
+  plays: 31
+- album: Popstar
+  artist: Tinashe
+  plays: 29
+- album: you seem pretty sad for a girl so in love
+  artist: Olivia Rodrigo
+  plays: 25
