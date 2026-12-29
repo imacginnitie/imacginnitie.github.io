@@ -1,17 +1,17 @@
 ---
 source: listenbrainz
 profile: https://listenbrainz.org/user/isabel-mp3/
-updated: '2026-12-28'
+updated: '2026-12-29'
 window: week
 album: I Love My Computer
 artist: Ninajirachi
 top_albums:
 - album: I Love My Computer
   artist: Ninajirachi
-  plays: 31
+  plays: 26
 - album: Popstar
   artist: Tinashe
-  plays: 29
-- album: you seem pretty sad for a girl so in love
-  artist: Olivia Rodrigo
-  plays: 25
+  plays: 26
+- album: I Love My Computer, All My Friends Are Inside It
+  artist: Ninajirachi
+  plays: 19
