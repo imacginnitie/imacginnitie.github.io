@@ -1,17 +1,17 @@
 ---
 source: listenbrainz
 profile: https://listenbrainz.org/user/isabel-mp3/
-updated: '2026-12-29'
+updated: '2026-12-30'
 window: week
 album: I Love My Computer
 artist: Ninajirachi
 top_albums:
 - album: I Love My Computer
   artist: Ninajirachi
-  plays: 26
+  plays: 11
 - album: Popstar
   artist: Tinashe
-  plays: 26
-- album: I Love My Computer, All My Friends Are Inside It
-  artist: Ninajirachi
-  plays: 19
+  plays: 7
+- album: WOR$T GIRL IN AMERICA
+  artist: Slayyyter
+  plays: 3
