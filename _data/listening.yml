@@ -1,17 +1,17 @@
 ---
 source: listenbrainz
 profile: https://listenbrainz.org/user/isabel-mp3/
-updated: '2026-12-31'
+updated: '2027-01-01'
 window: week
 album: I Love My Computer
 artist: Ninajirachi
 top_albums:
 - album: I Love My Computer
   artist: Ninajirachi
-  plays: 15
-- album: WOR$T GIRL IN AMERICA
-  artist: Slayyyter
-  plays: 6
+  plays: 20
 - album: Popstar
   artist: Tinashe
-  plays: 6
+  plays: 11
+- album: WOR$T GIRL IN AMERICA
+  artist: Slayyyter
+  plays: 8
